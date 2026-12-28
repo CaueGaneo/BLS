@@ -1,111 +1,1552 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Beyblade Ranking</title>
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ranking Beyblade X</title>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161a22;
+    --surface-2: #1c212b;
+    --text: #f2f3f7;
+    --muted: #7d8497;
+    --border: #262b37;
+    --accent: #ff2d55;
+    --row-hover: #1f2430;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f3f4f8;
+      --surface: #ffffff;
+      --surface-2: #eef0f5;
+      --text: #14161c;
+      --muted: #6b7184;
+      --border: #d9dce6;
+      --accent: #e11d48;
+      --row-hover: #f1f3f8;
+      color-scheme: light;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    position: relative;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  /* Fundo animado */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: -20%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 15% 25%, var(--accent) 0%, transparent 38%),
+      radial-gradient(circle at 85% 70%, #38bdf8 0%, transparent 38%),
+      radial-gradient(circle at 50% 95%, #a855f7 0%, transparent 35%);
+    opacity: 0.1;
+    animation: deriva 28s ease-in-out infinite alternate;
+  }
+  @keyframes deriva {
+    0%   { transform: translate(0, 0) scale(1); }
+    50%  { transform: translate(4%, -3%) scale(1.06); }
+    100% { transform: translate(-4%, 3%) scale(1); }
+  }
+
+  /* Recorte angular para painéis e botões */
+  .corte {
+    clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  }
+
+  /* Cabeçalho */
+  header {
+    padding: 22px 20px 18px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 {
+    display: inline-block;
+    margin: 0;
+    font-size: 2.1rem;
+    font-weight: 900;
+    font-style: italic;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    transform: skewX(-8deg);
+    background: linear-gradient(100deg,
+      #38bdf8 0%, #3b82f6 16%, #a855f7 33%, #ec4899 45%,
+      #ff2d55 58%, #a855f7 72%, #3b82f6 86%, #38bdf8 100%);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: brilhoTitulo 2s linear infinite;
+  }
+  header h1::after {
+    content: "";
+    display: block;
+    height: 3px;
+    width: 100%;
+    margin-top: 6px;
+    background: linear-gradient(90deg, var(--accent), transparent 80%);
+  }
+  @keyframes brilhoTitulo {
+    from { background-position: 0% 0; }
+    to   { background-position: -300% 0; }
+  }
+  header p { margin: 6px 0 0; color: var(--muted); font-size: 0.92rem; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 18px 16px 32px; }
+
+  /* Abas */
+  .tabs { display: flex; gap: 4px; margin-bottom: 18px; }
+  .tab {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 10px 22px;
+    font: inherit;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 0.85rem;
+    color: var(--muted);
+    cursor: pointer;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    transition: color 0.2s ease, background 0.2s ease;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.ativa { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Busca */
+  .busca-wrap { position: relative; margin-bottom: 18px; }
+  .busca-wrap input, .controls select, .form-cad input, .form-cad select {
+    width: 100%;
+    padding: 13px 16px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font: inherit;
+    font-size: 0.95rem;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  }
+  .busca-wrap input:focus, .controls select:focus, .form-cad input:focus, .form-cad select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  /* Cards com recorte angular: fundo recortado em pseudo-elemento para a sombra de brilho não ser cortada */
+  .recorte-card {
+    position: relative;
+    isolation: isolate;
+  }
+  .recorte-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+    transition: border-color 0.25s ease, background 0.25s ease;
+  }
+
+  /* Pódio */
+  .podio {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .podio-card {
+    padding: 18px 16px;
+    min-height: 150px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .podio-card .posicao {
+    position: absolute;
+    right: 14px;
+    top: 4px;
+    font-size: 3.2rem;
+    font-weight: 900;
+    opacity: 0.12;
+    font-style: italic;
+  }
+  .podio-card.p1 .posicao { color: var(--accent); opacity: 0.35; }
+  .podio-card .nome-pod { font-size: 1.15rem; font-weight: 800; text-transform: uppercase; margin-top: 10px; }
+  .podio-card .pts-pod { margin-top: 10px; font-size: 1.4rem; font-weight: 800; color: var(--tier-color); }
+  .podio-card .tier-pod { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .podio-card:hover {
+    transform: translateY(-4px) scale(1.03);
+    box-shadow: 0 0 20px 4px var(--tier-color), 0 0 4px 1px var(--tier-color);
+  }
+  .podio-card:hover::before { border-color: var(--tier-color); }
+  .podio-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  /* Layout do ranking */
+  .ranking-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 820px) {
+    .ranking-grid { grid-template-columns: 1fr; }
+    .podio { grid-template-columns: 1fr; }
+  }
+
+  .painel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 16px;
+    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+  }
+  .painel-titulo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 12px;
+    padding-left: 12px;
+    border-left: 4px solid var(--accent);
+    font-size: 1.05rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .controls { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .controls select { flex: 1 1 160px; width: auto; }
+
+  /* Tabela */
+  table { width: 100%; border-collapse: collapse; }
+  th, td {
+    padding: 10px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.93rem;
+  }
+  th { color: var(--muted); font-weight: 700; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; }
+  tbody tr { transition: background 0.2s ease; cursor: pointer; }
+  tbody tr:hover { background: var(--row-hover); }
+  td.pos { font-weight: 800; width: 52px; color: var(--muted); }
+  td.pts, th.pts, td.torn, th.torn { text-align: right; font-variant-numeric: tabular-nums; }
+  td.pts { font-weight: 800; }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #fff;
+    background: var(--tier-color);
+    clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  }
+  .empty { text-align: center; color: var(--muted); padding: 24px; }
+  .note { margin-top: 12px; font-size: 0.8rem; color: var(--muted); }
+  @media (max-width: 560px) {
+    th.torn, td.torn { display: none; }
+  }
+
+  /* Cards de tier */
+  .tiers-painel { margin-bottom: 18px; }
+  .tiers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .tier-card {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 12px 14px 12px 18px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .tier-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    transition: border-color 0.25s ease;
+  }
+  .tier-card::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    z-index: -1;
+    background: var(--tier-color);
+  }
+  .tier-card strong { color: var(--tier-color); text-transform: uppercase; font-size: 0.9rem; letter-spacing: 0.04em; }
+  .tier-card span { color: var(--muted); font-size: 0.8rem; }
+  .tier-card:hover {
+    transform: scale(1.06);
+    box-shadow: 0 0 20px 4px var(--tier-color), 0 0 4px 1px var(--tier-color);
+  }
+  .tier-card:hover::before { border-color: var(--tier-color); }
+  .tier-card.ativo {
+    transform: scale(1.03);
+    box-shadow: 0 0 14px 2px var(--tier-color);
+  }
+  .tier-card.ativo::before { border-color: var(--tier-color); }
+  .tier-card:focus-visible { outline: 2px solid var(--tier-color); outline-offset: 3px; }
+
+  .linha-som { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .dica-som { font-size: 0.78rem; color: var(--muted); }
+
+  /* Modal de perfil */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 6, 10, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 16px;
+  }
+  .modal-caixa {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    padding: 26px 24px 22px;
+    clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
+  }
+  .modal-fechar {
+    position: absolute;
+    top: 8px;
+    right: 14px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 1.8rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .modal-fechar:hover { color: var(--text); }
+  .perfil-topo h2 { margin: 8px 0 4px; font-size: 1.5rem; font-weight: 900; text-transform: uppercase; }
+  .perfil-topo p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+  .perfil-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 4px; }
+  .perfil-stats div { background: var(--surface-2); border: 1px solid var(--border); padding: 10px; text-align: center; }
+  .perfil-stats span { display: block; color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .perfil-stats strong { font-size: 1.3rem; }
+  .perfil h3 {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 18px 0 8px;
+  }
+  .resultado { font-weight: 800; margin: 0 0 8px; }
+  .resultado.vit { color: #22c55e; }
+  .resultado.der { color: var(--accent); }
+  .deck-caixa {
+    background: var(--surface-2);
+    border-left: 3px solid var(--accent);
+    padding: 10px 12px;
+    font-size: 0.92rem;
+  }
+  .deck-linha { margin-bottom: 10px; }
+  .deck-info { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 4px; gap: 8px; }
+  .barra { height: 8px; background: var(--surface-2); border: 1px solid var(--border); }
+  .barra div { height: 100%; background: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    header h1, body::before { animation: none; }
+    .tier-card, .podio-card { transition: none; }
+    .tier-card:hover, .tier-card.ativo, .podio-card:hover { transform: none; }
+  }
+
+  /* Cadastro */
+  .form-cad { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr 1.2fr auto; gap: 8px; align-items: end; }
+  .campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .campo span {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .form-cad .btn { height: 46px; }
+  @media (max-width: 820px) { .form-cad { grid-template-columns: 1fr 1fr; } }
+  .btn {
+    padding: 12px 22px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font: inherit;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn.secundario {
+    background: none;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 5px 12px;
+    font-size: 0.75rem;
+    clip-path: none;
+  }
+  .form-login { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .form-login input {
+    width: 100%;
+    padding: 13px 16px;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font: inherit;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  }
+  .form-login input:focus { outline: none; border-color: var(--accent); }
+  @media (max-width: 560px) { .form-login { grid-template-columns: 1fr; } }
+  .msg { margin-top: 12px; font-size: 0.9rem; min-height: 1.2em; }
+  .msg.erro { color: var(--accent); }
+  .msg.ok { color: #22c55e; }
+  .lista-cad { list-style: none; padding: 0; margin: 0; }
+  .lista-cad li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .lista-cad li:last-child { border-bottom: none; }
+  .nome-cad { font-weight: 800; text-transform: uppercase; }
+  .info-cad { color: var(--muted); font-size: 0.88rem; margin-left: auto; }
+  .lista-cad .vazio { color: var(--muted); justify-content: center; }
+  .painel + .painel { margin-top: 16px; }
+
+  .avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    object-fit: cover;
+    background: var(--surface-2);
+    color: var(--tier-color);
+    border: 2px solid var(--tier-color);
+    font-weight: 900;
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  }
+  .avatar.grande { width: 72px; height: 72px; font-size: 1.5rem; margin-bottom: 10px; }
+  .avatar.pequeno { width: 34px; height: 34px; font-size: 0.75rem; border-width: 1px; }
+  .celula-nome { display: flex; align-items: center; gap: 10px; }
+  .campo input[type="file"] { padding: 9px 10px; font-size: 0.8rem; }
+
+  .pecas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 4px; }
+  .peca {
+    margin: 0;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 8px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .peca-img {
+    height: 92px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    margin-bottom: 6px;
+  }
+  .peca-img svg, .peca-img img { max-height: 84px; max-width: 100%; }
+  .peca figcaption strong { color: var(--text); }
+  .pecas.pequeno .peca-img { height: 60px; }
+  .pecas.pequeno .peca-img svg, .pecas.pequeno .peca-img img { max-height: 52px; }
+  .pecas.pequeno .peca { font-size: 0.7rem; }
+  .fotos-pecas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .foto-peca { display: flex; flex-direction: column; gap: 8px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .foto-peca input[type="file"] { font-size: 0.75rem; color: var(--muted); }
+  .previa {
+    height: 120px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-transform: none;
+    font-weight: 400;
+    overflow: hidden;
+  }
+  .previa img { width: 100%; height: 100%; object-fit: cover; }
+  .peca-img img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; }
+  @media (max-width: 560px) { .fotos-pecas { grid-template-columns: 1fr; } }
+  .editar-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .editar-bloco { display: flex; flex-direction: column; gap: 8px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .editar-bloco input[type="file"] { font-size: 0.75rem; color: var(--muted); }
+  #edit-blader {
+    width: 100%;
+    padding: 13px 16px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font: inherit;
+    font-size: 0.95rem;
+  }
+  #edit-blader:focus { outline: none; border-color: var(--accent); }
+  .foto-beyblade { height: 160px; margin-bottom: 8px; background: var(--surface-2); border: 1px solid var(--border); }
+  .foto-beyblade img { width: 100%; height: 100%; object-fit: cover; }
+  @media (max-width: 560px) { .editar-grid { grid-template-columns: 1fr; } }
+  .subtitulo-painel { margin: 22px 0 10px; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .lista-decks { list-style: none; padding: 0; margin: 0 0 12px; }
+  .lista-decks li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .lista-decks li.vazio { color: var(--muted); }
+  .deck-nome-ed { flex: 1 1 260px; font-size: 0.9rem; }
+  .usos-ed { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+  .usos-ed input { width: 80px; padding: 6px 8px; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); font: inherit; }
+  .form-deck { display: grid; grid-template-columns: 2fr 1fr auto; gap: 8px; align-items: end; }
+  .form-deck input { width: 100%; padding: 12px 14px; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); font: inherit; font-size: 0.9rem; }
+  .form-deck input:focus { outline: none; border-color: var(--accent); }
+  @media (max-width: 560px) { .form-deck { grid-template-columns: 1fr; } }
+</style>
 </head>
 <body>
-    <div class="bg-effects">
-        <div class="spin spin1"></div>
-        <div class="spin spin2"></div>
-        <div class="spin spin3"></div>
+<header>
+  <h1>Ranking Beyblade X</h1>
+  <p>Classificação de bladers por pontos, com tiers. Dados de exemplo.</p>
+</header>
+
+<main>
+  <nav class="tabs" role="tablist">
+    <button class="tab ativa corte" data-aba="ranking" role="tab">Ranking</button>
+    <button class="tab corte" data-aba="cadastro" role="tab">Cadastro</button>
+  </nav>
+
+  <!-- ABA RANKING -->
+  <section id="aba-ranking">
+    <div class="busca-wrap">
+      <input type="search" id="busca" placeholder="Buscar blader pelo nome...">
     </div>
 
-    <header>
-        <div class="logo">
-            <span class="logo-icon">⚡</span>
-            <h1>BEYBLADE <span>RANKING</span></h1>
+    <section class="podio" id="podio"></section>
+
+    <div class="painel corte tiers-painel">
+      <h2 class="painel-titulo">Tiers</h2>
+      <div class="linha-som">
+        <button type="button" class="btn secundario" id="btn-som">Som: ligado</button>
+        <span class="dica-som" id="dica-som">Se não ouvir nada, clique aqui para liberar o áudio do navegador.</span>
+      </div>
+      <section class="tiers" id="tiers"></section>
+    </div>
+
+    <div class="ranking-grid">
+      <div class="painel corte">
+        <h2 class="painel-titulo">Classificação geral</h2>
+        <div class="controls">
+          <select id="temporada">
+            <option value="2026">Temporada 2026</option>
+            <option value="2025">Temporada 2025</option>
+          </select>
+          <select id="filtroTier"></select>
         </div>
-        <p class="subtitle">Classificação Oficial dos Bladers</p>
-    </header>
+        <table>
+          <thead>
+            <tr>
+              <th>Pos</th>
+              <th>Blader</th>
+              <th>Tier</th>
+              <th class="torn">Torneios</th>
+              <th class="pts">Pontos</th>
+            </tr>
+          </thead>
+          <tbody id="corpo"></tbody>
+        </table>
+        <p class="note">Nomes e pontuações fictícios. Clique em um blader para ver o perfil.</p>
+      </div>
 
-    <main>
-        <section class="intro">
-            <p>Confira o ranking atualizado dos melhores Bladers. Suba no ranking, conquiste pontos e prove que é o verdadeiro campeão do Beyblade!</p>
-        </section>
+    </div>
+  </section>
 
-        <section class="ranking-section">
-            <div class="table-container">
-                <table id="ranking-table">
-                    <thead>
-                        <tr>
-                            <th>Ranking</th>
-                            <th>Nome</th>
-                            <th>Classificação</th>
-                            <th>RP</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr class="rank-1">
-                            <td><span class="rank-badge gold">1</span></td>
-                            <td class="blader-name">Cauê</td>
-                            <td><span class="class-badge prata">🥈 Prata</span></td>
-                            <td class="rp">453</td>
-                        </tr>
-                        <tr class="rank-2">
-                            <td><span class="rank-badge silver">2</span></td>
-                            <td class="blader-name">João</td>
-                            <td><span class="class-badge ferro">⚪ Ferro</span></td>
-                            <td class="rp">423</td>
-                        </tr>
-                        <tr class="rank-3">
-                            <td><span class="rank-badge bronze">3</span></td>
-                            <td class="blader-name">Lorex</td>
-                            <td><span class="class-badge ferro">⚪ Ferro</span></td>
-                            <td class="rp">331</td>
-                        </tr>
-                        <tr>
-                            <td><span class="rank-badge">4</span></td>
-                            <td class="blader-name">Davi</td>
-                            <td><span class="class-badge cobre">🟠 Cobre</span></td>
-                            <td class="rp">170</td>
-                        </tr>
-                        <tr>
-                            <td><span class="rank-badge">5</span></td>
-                            <td class="blader-name">Enzo</td>
-                            <td><span class="class-badge cobre">🟠 Cobre</span></td>
-                            <td class="rp">157</td>
-                        </tr>
-                        <tr>
-                            <td><span class="rank-badge">6</span></td>
-                            <td class="blader-name">Mickey</td>
-                            <td><span class="class-badge cobre">🟠 Cobre</span></td>
-                            <td class="rp">156</td>
-                        </tr>
-                        <tr>
-                            <td><span class="rank-badge">7</span></td>
-                            <td class="blader-name">Rafa</td>
-                            <td><span class="class-badge bronze-class">🟤 Bronze</span></td>
-                            <td class="rp">6</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
+  <!-- ABA CADASTRO -->
+  <section id="aba-cadastro" hidden>
+    <div class="painel corte" id="login-cad">
+      <h2 class="painel-titulo">Área restrita</h2>
+      <form class="form-login" id="form-login" autocomplete="off">
+        <input type="password" id="login-senha" placeholder="Senha de acesso" required>
+        <button type="submit" class="btn corte">Entrar</button>
+      </form>
+      <div class="msg erro" id="login-msg" role="status"></div>
+    </div>
 
-        <section class="legend">
-            <h3>Legenda de Classificação</h3>
-            <div class="legend-items">
-                <div class="legend-item"><span class="class-badge lendario">👑 Lendário</span> ≥ 4200</div>
-                <div class="legend-item"><span class="class-badge esmeralda">🟢 Esmeralda</span> ≥ 3150</div>
-                <div class="legend-item"><span class="class-badge safira">🔹 Safira</span> ≥ 2300</div>
-                <div class="legend-item"><span class="class-badge diamante">💎 Diamante</span> ≥ 1650</div>
-                <div class="legend-item"><span class="class-badge platina">🔷 Platina</span> ≥ 1150</div>
-                <div class="legend-item"><span class="class-badge ouro">🟡 Ouro</span> ≥ 750</div>
-                <div class="legend-item"><span class="class-badge prata">🥈 Prata</span> ≥ 450</div>
-                <div class="legend-item"><span class="class-badge ferro">⚪ Ferro</span> ≥ 250</div>
-                <div class="legend-item"><span class="class-badge cobre">🟠 Cobre</span> ≥ 100</div>
-                <div class="legend-item"><span class="class-badge bronze-class">🟤 Bronze</span> &lt; 100</div>
-            </div>
-        </section>
-    </main>
+    <div id="cad-conteudo" hidden>
+    <div class="painel corte">
+      <h2 class="painel-titulo">Backup dos dados</h2>
+      <p class="note">Os dados ficam salvos automaticamente neste navegador. Para guardar uma cópia ou levar para outro computador, exporte o arquivo.</p>
+      <div class="linha-som">
+        <button type="button" class="btn" id="btn-exportar">Exportar dados</button>
+        <label class="btn secundario" style="cursor:pointer">Importar dados
+          <input type="file" id="arquivo-importar" accept="application/json" hidden>
+        </label>
+      </div>
+    </div>
 
-    <footer>
-        <p>Beyblade Ranking © 2026 — Que o melhor Blader vença!</p>
-    </footer>
+    <div class="painel corte">
+      <h2 class="painel-titulo">Cadastrar participante</h2>
+      <form class="form-cad" id="form-cad" autocomplete="off">
+        <label class="campo">
+          <span>Nome do blader</span>
+          <input type="text" id="cad-nome" placeholder="Ex.: Exemplo Alfa" maxlength="40" required>
+        </label>
+        <label class="campo">
+          <span>Torneios jogados</span>
+          <input type="number" id="cad-torneios" placeholder="Ex.: 5" min="0" step="1" value="0">
+        </label>
+        <label class="campo">
+          <span>Pontos na temporada</span>
+          <input type="number" id="cad-pontos" placeholder="Ex.: 240" min="0" step="1" value="0">
+        </label>
+        <label class="campo">
+          <span>Temporada</span>
+          <select id="cad-temporada">
+            <option value="2026">2026</option>
+            <option value="2025">2025</option>
+          </select>
+        </label>
+        <label class="campo">
+          <span>Foto (opcional)</span>
+          <input type="file" id="cad-foto" accept="image/*">
+        </label>
+        <button type="submit" class="btn corte">Cadastrar</button>
+      </form>
+      <div class="msg" id="cad-msg" role="status"></div>
+    </div>
 
-    <script src="script.js"></script>
+    <div class="painel corte">
+      <h2 class="painel-titulo">Editar perfil</h2>
+      <div class="campo">
+        <span>Blader</span>
+        <select id="edit-blader"></select>
+      </div>
+      <div class="editar-grid">
+        <div class="editar-bloco">
+          <span>Foto de perfil</span>
+          <div class="previa" id="previa-perfil"></div>
+          <input type="file" accept="image/*" id="edit-foto-perfil">
+        </div>
+        <div class="editar-bloco">
+          <span>Foto do Beyblade</span>
+          <div class="previa" id="previa-beyblade"></div>
+          <input type="file" accept="image/*" id="edit-foto-beyblade">
+        </div>
+      </div>
+      <p class="msg" id="msg-edit" role="status"></p>
+
+      <h3 class="subtitulo-painel">Decks usados e quantas vezes</h3>
+      <ul class="lista-decks" id="lista-decks"></ul>
+      <form class="form-deck" id="form-deck" autocomplete="off">
+        <label class="campo">
+          <span>Deck (lâmina · catraca · ponta)</span>
+          <input type="text" id="deck-nome" placeholder="Ex.: Lâmina Ômega 3-60 · Catraca 60 · Ponta F" maxlength="120" required>
+        </label>
+        <label class="campo">
+          <span>Vezes usado</span>
+          <input type="number" id="deck-usos" min="0" step="1" value="1">
+        </label>
+        <button type="submit" class="btn secundario">Adicionar deck</button>
+      </form>
+      <p class="msg" id="msg-deck" role="status"></p>
+    </div>
+
+    <div class="painel corte">
+      <h2 class="painel-titulo">Fotos das peças</h2>
+      <p class="note">Envie uma foto de cada peça. Ela aparece nos perfis de todos os bladers.</p>
+      <div class="fotos-pecas">
+        <label class="foto-peca">
+          <span>Lâmina (Blade)</span>
+          <div class="previa" data-previa="lamina"></div>
+          <input type="file" accept="image/*" data-peca-input="lamina">
+        </label>
+        <label class="foto-peca">
+          <span>Catraca (Ratchet)</span>
+          <div class="previa" data-previa="catraca"></div>
+          <input type="file" accept="image/*" data-peca-input="catraca">
+        </label>
+        <label class="foto-peca">
+          <span>Ponta (Bit)</span>
+          <div class="previa" data-previa="ponta"></div>
+          <input type="file" accept="image/*" data-peca-input="ponta">
+        </label>
+      </div>
+      <p class="msg erro" id="msg-pecas" role="status"></p>
+    </div>
+
+    <div class="painel corte">
+      <h2 class="painel-titulo">Participantes da temporada</h2>
+      <ul class="lista-cad" id="lista-cad"></ul>
+      <p class="note">Os cadastros ficam só na memória da página e são perdidos ao recarregar.</p>
+    </div>
+    </div>
+  </section>
+</main>
+
+<!-- MODAL DE PERFIL -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-caixa corte" role="dialog" aria-modal="true" aria-labelledby="perfil-nome">
+    <button type="button" class="modal-fechar" id="modal-fechar" aria-label="Fechar">&times;</button>
+    <div id="modal-conteudo" class="perfil"></div>
+  </div>
+</div>
+
+<script>
+  const TIERS = [
+    { nome: "Lendário", min: 1200, cor: "#a855f7" },
+    { nome: "Diamante", min: 700,  cor: "#38bdf8" },
+    { nome: "Platina",  min: 350,  cor: "#94a3b8" },
+    { nome: "Ouro",     min: 150,  cor: "#eab308" },
+    { nome: "Prata",    min: 50,   cor: "#cbd5e1" },
+    { nome: "Bronze",   min: 0,    cor: "#b45309" }
+  ];
+
+  // Dados de exemplo (fictícios). "perfil" traz estatísticas e decks de exemplo.
+  const DADOS = {
+    "2026": [
+      { nome: "Exemplo Alfa", torneios: 14, pontos: 1310,
+        perfil: { vitorias: 42, derrotas: 11, ultimoResultado: "Vitória",
+          ultimoDeck: "Lâmina Ômega 3-60 · Catraca 60 · Ponta F",
+          decks: [
+            { nome: "Lâmina Ômega 3-60 · Catraca 60 · Ponta F", usos: 18 },
+            { nome: "Lâmina Vortex 5-70 · Catraca 70 · Ponta R", usos: 9 },
+            { nome: "Lâmina Nébula 4-80 · Catraca 80 · Ponta B", usos: 4 }
+          ] } },
+      { nome: "Exemplo Beta", torneios: 11, pontos: 860,
+        perfil: { vitorias: 30, derrotas: 14, ultimoResultado: "Derrota",
+          ultimoDeck: "Lâmina Vortex 5-70 · Catraca 70 · Ponta R",
+          decks: [
+            { nome: "Lâmina Vortex 5-70 · Catraca 70 · Ponta R", usos: 12 },
+            { nome: "Lâmina Ômega 3-60 · Catraca 60 · Ponta F", usos: 7 }
+          ] } },
+      { nome: "Exemplo Gama", torneios: 9, pontos: 420,
+        perfil: { vitorias: 18, derrotas: 12, ultimoResultado: "Vitória",
+          ultimoDeck: "Lâmina Nébula 4-80 · Catraca 80 · Ponta B",
+          decks: [
+            { nome: "Lâmina Nébula 4-80 · Catraca 80 · Ponta B", usos: 8 },
+            { nome: "Lâmina Vortex 5-70 · Catraca 70 · Ponta R", usos: 5 }
+          ] } },
+      { nome: "Exemplo Delta", torneios: 7, pontos: 215,
+        perfil: { vitorias: 9, derrotas: 8, ultimoResultado: "Vitória",
+          ultimoDeck: "Lâmina Ômega 3-60 · Catraca 60 · Ponta F",
+          decks: [
+            { nome: "Lâmina Ômega 3-60 · Catraca 60 · Ponta F", usos: 6 },
+            { nome: "Lâmina Nébula 4-80 · Catraca 80 · Ponta B", usos: 4 }
+          ] } },
+      { nome: "Exemplo Épsilon", torneios: 5, pontos: 96,
+        perfil: { vitorias: 4, derrotas: 6, ultimoResultado: "Derrota",
+          ultimoDeck: "Lâmina Vortex 5-70 · Catraca 70 · Ponta R",
+          decks: [
+            { nome: "Lâmina Vortex 5-70 · Catraca 70 · Ponta R", usos: 5 }
+          ] } },
+      { nome: "Exemplo Zeta", torneios: 2, pontos: 30,
+        perfil: { vitorias: 1, derrotas: 2, ultimoResultado: "Derrota",
+          ultimoDeck: "Lâmina Ômega 3-60 · Catraca 60 · Ponta F",
+          decks: [
+            { nome: "Lâmina Ômega 3-60 · Catraca 60 · Ponta F", usos: 3 }
+          ] } }
+    ],
+    "2025": [
+      { nome: "Exemplo Beta", torneios: 10, pontos: 540,
+        perfil: { vitorias: 14, derrotas: 6, ultimoResultado: "Vitória",
+          ultimoDeck: "Lâmina Vortex 5-70 · Catraca 70 · Ponta R",
+          decks: [
+            { nome: "Lâmina Vortex 5-70 · Catraca 70 · Ponta R", usos: 10 },
+            { nome: "Lâmina Ômega 3-60 · Catraca 60 · Ponta F", usos: 4 }
+          ] } },
+      { nome: "Exemplo Alfa", torneios: 8, pontos: 310,
+        perfil: { vitorias: 10, derrotas: 5, ultimoResultado: "Vitória",
+          ultimoDeck: "Lâmina Ômega 3-60 · Catraca 60 · Ponta F",
+          decks: [
+            { nome: "Lâmina Ômega 3-60 · Catraca 60 · Ponta F", usos: 8 },
+            { nome: "Lâmina Nébula 4-80 · Catraca 80 · Ponta B", usos: 3 }
+          ] } }
+    ]
+  };
+
+  // Peças do Beyblade X. Em "imagem", coloque o link ou o caminho de uma foto real
+  // (ex.: "imagens/lamina.png"). Enquanto estiver vazio, aparece um desenho simples.
+  const PECAS = {
+    lamina:  { titulo: "Lâmina",  ingles: "Blade",   imagem: "" },
+    catraca: { titulo: "Catraca", ingles: "Ratchet", imagem: "" },
+    ponta:   { titulo: "Ponta",   ingles: "Bit",     imagem: "" }
+  };
+
+  // ----- Salvamento no navegador e backup -----
+  const CHAVE_DADOS = "ranking-beyblade-x-v1";
+  let avisouEspaco = false;
+
+  function salvarTudo() {
+    try {
+      const pecas = {};
+      Object.keys(PECAS).forEach(k => pecas[k] = PECAS[k].imagem);
+      localStorage.setItem(CHAVE_DADOS, JSON.stringify({ dados: DADOS, pecas }));
+    } catch (e) {
+      if (!avisouEspaco) {
+        avisouEspaco = true;
+        alert("O espaço de armazenamento do navegador encheu (as fotos ocupam bastante). Use 'Exportar dados' para guardar um backup.");
+      }
+    }
+  }
+
+  function carregarTudo() {
+    let raw = null;
+    try { raw = localStorage.getItem(CHAVE_DADOS); } catch (e) { return; }
+    if (!raw) return;
+    try {
+      const d = JSON.parse(raw);
+      if (d.dados) Object.keys(DADOS).forEach(t => { if (d.dados[t]) DADOS[t] = d.dados[t]; });
+      if (d.pecas) Object.keys(PECAS).forEach(k => { PECAS[k].imagem = d.pecas[k] || ""; });
+    } catch (e) {
+      console.warn("Dados salvos estavam inválidos e foram ignorados.", e);
+    }
+  }
+
+  function exportarDados() {
+    const pecas = {};
+    Object.keys(PECAS).forEach(k => pecas[k] = PECAS[k].imagem);
+    const blob = new Blob([JSON.stringify({ dados: DADOS, pecas }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "ranking-beyblade-x-backup.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importarDados(arquivo) {
+    const leitor = new FileReader();
+    leitor.onload = () => {
+      try {
+        const d = JSON.parse(leitor.result);
+        if (!d.dados) throw new Error("sem dados");
+        Object.keys(DADOS).forEach(t => { if (d.dados[t]) DADOS[t] = d.dados[t]; });
+        if (d.pecas) Object.keys(PECAS).forEach(k => { PECAS[k].imagem = d.pecas[k] || ""; });
+        salvarTudo();
+        render();
+        renderLista();
+        ["lamina", "catraca", "ponta"].forEach(atualizarPreviaPeca);
+        msg("Backup importado com sucesso.", "ok");
+      } catch (e) {
+        msg("Arquivo inválido. Escolha um backup exportado por este site.", "erro");
+      }
+    };
+    leitor.readAsText(arquivo);
+  }
+
+  carregarTudo();
+
+  const tierDe = (pts) => TIERS.find(t => pts >= t.min);
+  const esc = (s) => String(s).replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // Avatar: usa a foto do blader ou, se não houver, as iniciais na cor do tier
+  const iniciais = (nome) => nome.split(/\s+/).filter(Boolean).slice(0, 2)
+    .map(p => p[0].toUpperCase()).join("");
+
+  function avatar(b, tamanho) {
+    const cls = "avatar " + tamanho;
+    const cor = (b.tier || tierDe(b.pontos)).cor;
+    if (b.foto) {
+      return `<img class="${cls}" src="${b.foto}" alt="Foto de ${esc(b.nome)}" style="--tier-color:${cor}">`;
+    }
+    return `<span class="${cls} sem-foto" style="--tier-color:${cor}" aria-hidden="true">${esc(iniciais(b.nome))}</span>`;
+  }
+
+  // ----- Elementos -----
+  const elTiers = document.getElementById("tiers");
+  const elPodio = document.getElementById("podio");
+  const selTier = document.getElementById("filtroTier");
+  const busca = document.getElementById("busca");
+  const temporada = document.getElementById("temporada");
+  const corpo = document.getElementById("corpo");
+  const btnSom = document.getElementById("btn-som");
+  const modal = document.getElementById("modal");
+  const modalConteudo = document.getElementById("modal-conteudo");
+  const modalFechar = document.getElementById("modal-fechar");
+
+  const form = document.getElementById("form-cad");
+  const cadNome = document.getElementById("cad-nome");
+  const cadTorn = document.getElementById("cad-torneios");
+  const cadPts = document.getElementById("cad-pontos");
+  const cadTemp = document.getElementById("cad-temporada");
+  const cadFoto = document.getElementById("cad-foto");
+  const cadMsg = document.getElementById("cad-msg");
+  const listaCad = document.getElementById("lista-cad");
+
+  // ----- Montagem inicial -----
+  elTiers.innerHTML = TIERS.map(t =>
+    `<div class="tier-card recorte-card" role="button" tabindex="0" data-tier="${t.nome}" style="--tier-color:${t.cor}">
+       <strong>${t.nome}</strong><span>${t.min}+ pts</span>
+     </div>`).join("");
+
+  selTier.innerHTML = `<option value="">Todos os tiers</option>` +
+    TIERS.map(t => `<option value="${t.nome}">${t.nome}</option>`).join("");
+
+  // ----- Som (sintetizado, sem arquivos externos) -----
+  let audioCtx = null;
+  let sonsAtivos = [];
+  let somLigado = true;
+
+  function garantirAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+
+  function pararSons() {
+    const ctx = audioCtx;
+    if (!ctx) return;
+    const agora = ctx.currentTime;
+    sonsAtivos.forEach(({ osc, gain }) => {
+      gain.gain.cancelScheduledValues(agora);
+      gain.gain.setValueAtTime(gain.gain.value, agora);
+      gain.gain.exponentialRampToValueAtTime(0.0001, agora + 0.03);
+      try { osc.stop(agora + 0.04); } catch (e) {}
+    });
+    sonsAtivos = [];
+  }
+
+  function tocar(notas) {
+    const ctx = garantirAudio();
+    if (!ctx || !somLigado) return;
+    if (ctx.state === "suspended") {
+      ctx.resume().then(() => reproduzir(ctx, notas)).catch(() => {});
+      return;
+    }
+    reproduzir(ctx, notas);
+  }
+
+  function reproduzir(ctx, notas) {
+    if (ctx.state !== "running") return;
+    pararSons();
+    const agora = ctx.currentTime + 0.05;
+    notas.forEach(({ f, t, d }) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f, agora + t);
+      gain.gain.setValueAtTime(0.0001, agora + t);
+      gain.gain.exponentialRampToValueAtTime(0.04, agora + t + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, agora + t + d);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(agora + t);
+      osc.stop(agora + t + d + 0.02);
+      sonsAtivos.push({ osc, gain });
+    });
+  }
+
+  const SOM_HOVER = [
+    { f: 784,  t: 0,    d: 0.28 },
+    { f: 1175, t: 0.08, d: 0.36 }
+  ];
+  const SOM_CLIQUE = [{ f: 660, t: 0, d: 0.09 }];
+
+  // Libera o áudio no primeiro toque ou clique na página
+  document.addEventListener("pointerdown", () => garantirAudio());
+
+  btnSom.addEventListener("click", () => {
+    somLigado = !somLigado;
+    btnSom.textContent = somLigado ? "Som: ligado" : "Som: desligado";
+    if (somLigado) {
+      garantirAudio();
+      tocar(SOM_CLIQUE);
+    } else {
+      pararSons();
+    }
+  });
+
+  // Som de hover nos cards de tier e nos cards do pódio
+  elTiers.addEventListener("mouseover", (e) => {
+    const card = e.target.closest(".tier-card");
+    if (!card || card.contains(e.relatedTarget)) return;
+    garantirAudio();
+    tocar(SOM_HOVER);
+  });
+
+  elPodio.addEventListener("mouseover", (e) => {
+    const card = e.target.closest(".podio-card");
+    if (!card || card.contains(e.relatedTarget)) return;
+    garantirAudio();
+    tocar(SOM_HOVER);
+  });
+
+  // ----- Abas -----
+  document.querySelectorAll(".tab").forEach(btn =>
+    btn.addEventListener("click", () => trocarAba(btn.dataset.aba)));
+
+  function trocarAba(aba) {
+    document.querySelectorAll(".tab").forEach(b =>
+      b.classList.toggle("ativa", b.dataset.aba === aba));
+    document.getElementById("aba-ranking").hidden = aba !== "ranking";
+    document.getElementById("aba-cadastro").hidden = aba !== "cadastro";
+    if (aba === "cadastro") {
+      atualizarAcessoCadastro();
+    } else {
+      render();
+    }
+  }
+
+  // ----- Acesso ao cadastro (senha) -----
+  // Guardamos só o hash SHA-256 da senha, nunca o texto.
+  const SENHA_HASH = "e5e53c784d5d49de1cabb6e904bf3380026aadcb9769775a268dd304dd9aa2df";
+  let cadLiberado = false;
+
+  const formLogin = document.getElementById("form-login");
+  const loginSenha = document.getElementById("login-senha");
+  const loginMsg = document.getElementById("login-msg");
+  const loginCad = document.getElementById("login-cad");
+  const cadConteudo = document.getElementById("cad-conteudo");
+
+  function atualizarAcessoCadastro() {
+    loginCad.hidden = cadLiberado;
+    cadConteudo.hidden = !cadLiberado;
+    if (cadLiberado) renderLista();
+    else loginSenha.focus();
+  }
+
+  async function sha256(texto) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  formLogin.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!window.crypto || !crypto.subtle) {
+      loginMsg.textContent = "Este navegador não permite a verificação da senha.";
+      return;
+    }
+    const hash = await sha256(loginSenha.value);
+    if (hash === SENHA_HASH) {
+      cadLiberado = true;
+      loginSenha.value = "";
+      loginMsg.textContent = "";
+      atualizarAcessoCadastro();
+    } else {
+      loginMsg.textContent = "Senha incorreta.";
+      loginSenha.select();
+    }
+  });
+
+  // ----- Filtro por card -----
+  function alternarTier(nome) {
+    selTier.value = selTier.value === nome ? "" : nome;
+    render();
+  }
+
+  elTiers.addEventListener("click", (e) => {
+    const card = e.target.closest(".tier-card");
+    if (!card) return;
+    tocar(SOM_CLIQUE);
+    alternarTier(card.dataset.tier);
+  });
+
+  elTiers.addEventListener("keydown", (e) => {
+    const card = e.target.closest(".tier-card");
+    if (card && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      alternarTier(card.dataset.tier);
+    }
+  });
+
+  // ----- Editar perfil (foto de perfil e foto do Beyblade) -----
+  const editBlader = document.getElementById("edit-blader");
+  const editFotoPerfil = document.getElementById("edit-foto-perfil");
+  const editFotoBeyblade = document.getElementById("edit-foto-beyblade");
+  const previaPerfil = document.getElementById("previa-perfil");
+  const previaBeyblade = document.getElementById("previa-beyblade");
+  const msgEdit = document.getElementById("msg-edit");
+
+  function bladerEditado() {
+    return DADOS[cadTemp.value].find(b => b.nome === editBlader.value);
+  }
+
+  function preencherEditBlader() {
+    const lista = DADOS[cadTemp.value].slice().sort((a, b) => b.pontos - a.pontos);
+    const anterior = editBlader.value;
+    editBlader.innerHTML = lista.length
+      ? lista.map(b => `<option value="${esc(b.nome)}">${esc(b.nome)}</option>`).join("")
+      : `<option value="">Nenhum blader cadastrado</option>`;
+    if (lista.some(b => b.nome === anterior)) editBlader.value = anterior;
+    atualizarPreviasEdit();
+  }
+
+  // ----- Decks usados por cada blader -----
+  const listaDecks = document.getElementById("lista-decks");
+  const formDeck = document.getElementById("form-deck");
+  const deckNome = document.getElementById("deck-nome");
+  const deckUsos = document.getElementById("deck-usos");
+  const msgDeck = document.getElementById("msg-deck");
+
+  function garantirPerfil(b) {
+    if (!b.perfil) {
+      b.perfil = { vitorias: 0, derrotas: 0, ultimoResultado: "", ultimoDeck: "", decks: [] };
+    }
+    return b.perfil;
+  }
+
+  function renderDecksEditor() {
+    salvarTudo();
+    const b = bladerEditado();
+    if (!b) {
+      listaDecks.innerHTML = `<li class="vazio">Selecione um blader.</li>`;
+      return;
+    }
+    const decks = (b.perfil && b.perfil.decks) || [];
+    if (decks.length === 0) {
+      listaDecks.innerHTML = `<li class="vazio">Nenhum deck cadastrado para este blader.</li>`;
+      return;
+    }
+    listaDecks.innerHTML = decks.map((d, i) => `
+      <li>
+        <span class="deck-nome-ed">${esc(d.nome)}</span>
+        <label class="usos-ed">Usos
+          <input type="number" min="0" step="1" value="${d.usos}" data-deck-usos="${i}">
+        </label>
+        <button type="button" class="btn secundario" data-deck-remover="${i}">Remover</button>
+      </li>`).join("");
+  }
+
+  listaDecks.addEventListener("change", (e) => {
+    const input = e.target.closest("[data-deck-usos]");
+    if (!input) return;
+    const b = bladerEditado();
+    const valor = parseInt(input.value, 10);
+    if (!b || Number.isNaN(valor) || valor < 0) {
+      msgDeck.className = "msg erro";
+      msgDeck.textContent = "Usos deve ser zero ou mais.";
+      renderDecksEditor();
+      return;
+    }
+    b.perfil.decks[Number(input.dataset.deckUsos)].usos = valor;
+    msgDeck.className = "msg ok";
+    msgDeck.textContent = "Usos atualizados.";
+  });
+
+  listaDecks.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-deck-remover]");
+    if (!btn) return;
+    const b = bladerEditado();
+    if (!b || !b.perfil) return;
+    b.perfil.decks.splice(Number(btn.dataset.deckRemover), 1);
+    msgDeck.className = "msg ok";
+    msgDeck.textContent = "Deck removido.";
+    renderDecksEditor();
+  });
+
+  formDeck.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const b = bladerEditado();
+    if (!b) return;
+    const nome = deckNome.value.trim();
+    const usos = parseInt(deckUsos.value, 10);
+    if (!nome) {
+      msgDeck.className = "msg erro";
+      msgDeck.textContent = "Informe o deck.";
+      return;
+    }
+    if (Number.isNaN(usos) || usos < 0) {
+      msgDeck.className = "msg erro";
+      msgDeck.textContent = "Usos deve ser zero ou mais.";
+      return;
+    }
+    const perfil = garantirPerfil(b);
+    const existente = perfil.decks.find(d => d.nome.toLowerCase() === nome.toLowerCase());
+    if (existente) {
+      existente.usos = usos;
+      msgDeck.textContent = "Deck já existia; o número de usos foi atualizado.";
+    } else {
+      perfil.decks.push({ nome, usos });
+      msgDeck.textContent = "Deck adicionado.";
+    }
+    msgDeck.className = "msg ok";
+    deckNome.value = "";
+    deckUsos.value = 1;
+    renderDecksEditor();
+  });
+
+  function atualizarPreviasEdit() {
+    renderDecksEditor();
+    const b = bladerEditado();
+    previaPerfil.innerHTML = b && b.foto ? `<img src="${b.foto}" alt="Foto de perfil">` : "Sem foto";
+    previaBeyblade.innerHTML = b && b.fotoBeyblade ? `<img src="${b.fotoBeyblade}" alt="Foto do Beyblade">` : "Sem foto";
+  }
+
+  function lerImagem(input, aoLer) {
+    const arquivo = input.files[0];
+    msgEdit.textContent = "";
+    if (!arquivo) return;
+    if (!arquivo.type.startsWith("image/")) {
+      msgEdit.textContent = "Escolha um arquivo de imagem.";
+      input.value = "";
+      return;
+    }
+    if (arquivo.size > 2 * 1024 * 1024) {
+      msgEdit.textContent = "A foto deve ter no máximo 2 MB.";
+      input.value = "";
+      return;
+    }
+    const leitor = new FileReader();
+    leitor.onload = () => aoLer(leitor.result);
+    leitor.readAsDataURL(arquivo);
+  }
+
+  editFotoPerfil.addEventListener("change", () => {
+    lerImagem(editFotoPerfil, (url) => {
+      const b = bladerEditado();
+      if (!b) return;
+      b.foto = url;
+      atualizarPreviasEdit();
+      renderLista();
+      render();
+      msgEdit.className = "msg ok";
+      msgEdit.textContent = "Foto de perfil atualizada.";
+    });
+  });
+
+  editFotoBeyblade.addEventListener("change", () => {
+    lerImagem(editFotoBeyblade, (url) => {
+      const b = bladerEditado();
+      if (!b) return;
+      b.fotoBeyblade = url;
+      atualizarPreviasEdit();
+      msgEdit.className = "msg ok";
+      msgEdit.textContent = "Foto do Beyblade atualizada.";
+    });
+  });
+
+  editBlader.addEventListener("change", atualizarPreviasEdit);
+  cadTemp.addEventListener("change", preencherEditBlader);
+
+  // ----- Fotos das peças (upload) -----
+  const msgPecas = document.getElementById("msg-pecas");
+
+  function atualizarPreviaPeca(tipo) {
+    salvarTudo();
+    const previa = document.querySelector(`[data-previa="${tipo}"]`);
+    const src = PECAS[tipo].imagem;
+    previa.innerHTML = src ? `<img src="${src}" alt="${PECAS[tipo].titulo}">`
+                           : "Nenhuma foto enviada";
+  }
+
+  document.querySelectorAll("[data-peca-input]").forEach(input => {
+    input.addEventListener("change", () => {
+      const tipo = input.dataset.pecaInput;
+      const arquivo = input.files[0];
+      msgPecas.textContent = "";
+      if (!arquivo) return;
+      if (!arquivo.type.startsWith("image/")) {
+        msgPecas.textContent = "Escolha um arquivo de imagem.";
+        return;
+      }
+      if (arquivo.size > 3 * 1024 * 1024) {
+        msgPecas.textContent = "A foto deve ter no máximo 3 MB.";
+        input.value = "";
+        return;
+      }
+      const leitor = new FileReader();
+      leitor.onload = () => {
+        PECAS[tipo].imagem = leitor.result;
+        atualizarPreviaPeca(tipo);
+      };
+      leitor.readAsDataURL(arquivo);
+    });
+  });
+
+  ["lamina", "catraca", "ponta"].forEach(atualizarPreviaPeca);
+
+  // ----- Peças do deck (Lâmina, Catraca, Ponta) -----
+  function partesDoDeck(texto) {
+    const partes = texto.split("·").map(s => s.trim());
+    if (partes.length < 3) return { lamina: texto, catraca: "", ponta: "" };
+    return {
+      lamina:  partes[0].replace(/^Lâmina\s*/, ""),
+      catraca: partes[1].replace(/^Catraca\s*/, ""),
+      ponta:   partes[2].replace(/^Ponta\s*/, "")
+    };
+  }
+
+  // Desenhos simples e originais, usados enquanto não houver foto da peça
+  function iconePeca(tipo, cor) {
+    if (tipo === "lamina") {
+      return `<svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="40" fill="none" stroke="${cor}" stroke-width="8"/>
+        <path d="M50 14 Q70 50 50 86 Q30 50 50 14Z" fill="${cor}" opacity="0.6"/></svg>`;
+    }
+    if (tipo === "catraca") {
+      return `<svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="34" fill="none" stroke="${cor}" stroke-width="10" stroke-dasharray="9 7"/>
+        <circle cx="50" cy="50" r="14" fill="${cor}"/></svg>`;
+    }
+    return `<svg viewBox="0 0 100 100" aria-hidden="true">
+      <polygon points="50,10 88,86 12,86" fill="${cor}" opacity="0.85"/>
+      <circle cx="50" cy="66" r="6" fill="var(--surface-2)"/></svg>`;
+  }
+
+  function imagemPeca(tipo, cor) {
+    const src = PECAS[tipo].imagem;
+    return src ? `<img src="${esc(src)}" alt="${PECAS[tipo].titulo} (${PECAS[tipo].ingles})">`
+                : iconePeca(tipo, cor);
+  }
+
+  // Três imagens: lâmina (Blade), catraca (Ratchet) e ponta (Bit)
+  function pecasHtml(texto, cor, tamanho = "") {
+    const partes = partesDoDeck(texto);
+    return `<div class="pecas ${tamanho}">` +
+      ["lamina", "catraca", "ponta"].map(tipo => `
+        <figure class="peca">
+          <div class="peca-img">${imagemPeca(tipo, cor)}</div>
+          <figcaption><strong>${PECAS[tipo].titulo}</strong> (${PECAS[tipo].ingles})<br>${esc(partes[tipo])}</figcaption>
+        </figure>`).join("") +
+      `</div>`;
+  }
+
+  // ----- Perfil do blader (modal) -----
+  function abrirPerfil(nome) {
+    const b = DADOS[temporada.value].find(x => x.nome === nome);
+    if (!b) return;
+    const tier = tierDe(b.pontos);
+    const p = b.perfil;
+
+    let conteudo;
+    if (!p || p.decks.length === 0) {
+      conteudo = `<p class="empty">Ainda não há dados de partidas para este blader.</p>`;
+    } else {
+      const total = p.vitorias + p.derrotas;
+      const taxa = total ? Math.round((p.vitorias / total) * 100) : 0;
+      const decksOrd = p.decks.slice().sort((a, b) => b.usos - a.usos);
+      const somaUsos = decksOrd.reduce((s, d) => s + d.usos, 0);
+      const classeRes = p.ultimoResultado === "Vitória" ? "vit" : "der";
+
+      conteudo = `
+        <div class="perfil-stats">
+          <div><span>Vitórias</span><strong>${p.vitorias}</strong></div>
+          <div><span>Derrotas</span><strong>${p.derrotas}</strong></div>
+          <div><span>Taxa de vitória</span><strong>${taxa}%</strong></div>
+        </div>
+
+        <h3>Última partida</h3>
+        <p class="resultado ${classeRes}">${esc(p.ultimoResultado)}</p>
+        ${pecasHtml(p.ultimoDeck, tier.cor)}
+
+        <h3>Deck mais usado</h3>
+        ${pecasHtml(decksOrd[0].nome, tier.cor, "pequeno")}
+        <h3>Todos os decks</h3>
+        ${decksOrd.map(d => `
+          <div class="deck-linha">
+            <div class="deck-info"><span>${esc(d.nome)}</span><span>${d.usos} usos</span></div>
+            <div class="barra"><div style="width:${Math.round((d.usos / somaUsos) * 100)}%"></div></div>
+          </div>`).join("")}
+      `;
+    }
+
+    modalConteudo.innerHTML = `
+      <div class="perfil-topo">
+        ${avatar(b, "grande")}
+        <span class="badge" style="--tier-color:${tier.cor}">${tier.nome}</span>
+        <h2 id="perfil-nome">${esc(b.nome)}</h2>
+        <p>${b.pontos} pts · ${b.torneios} torneios na temporada ${temporada.value}</p>
+      </div>
+      ${b.fotoBeyblade ? `<h3>Beyblade</h3><div class="foto-beyblade"><img src="${b.fotoBeyblade}" alt="Beyblade de ${esc(b.nome)}"></div>` : ""}
+      ${conteudo}`;
+
+    modal.hidden = false;
+    tocar(SOM_CLIQUE);
+  }
+
+  function fecharPerfil() {
+    modal.hidden = true;
+  }
+
+  modalFechar.addEventListener("click", fecharPerfil);
+  modal.addEventListener("click", (e) => { if (e.target === modal) fecharPerfil(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) fecharPerfil(); });
+
+  elPodio.addEventListener("click", (e) => {
+    const card = e.target.closest(".podio-card");
+    if (card) abrirPerfil(card.dataset.nome);
+  });
+
+  elPodio.addEventListener("keydown", (e) => {
+    const card = e.target.closest(".podio-card");
+    if (card && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      abrirPerfil(card.dataset.nome);
+    }
+  });
+
+  corpo.addEventListener("click", (e) => {
+    const tr = e.target.closest("tr[data-nome]");
+    if (tr) abrirPerfil(tr.dataset.nome);
+  });
+
+  // ----- Ranking -----
+  function render() {
+    const termo = busca.value.trim().toLowerCase();
+    const tierSel = selTier.value;
+
+    document.querySelectorAll(".tier-card").forEach(c =>
+      c.classList.toggle("ativo", c.dataset.tier === tierSel));
+
+    const todos = DADOS[temporada.value]
+      .slice()
+      .sort((a, b) => b.pontos - a.pontos)
+      .map(b => ({ ...b, tier: tierDe(b.pontos) }));
+
+    // Pódio: top 3 da temporada
+    elPodio.innerHTML = todos.slice(0, 3).map((b, i) =>
+      `<div class="podio-card recorte-card p${i + 1}" role="button" tabindex="0"
+            data-nome="${esc(b.nome)}" style="--tier-color:${b.tier.cor}">
+         <span class="posicao">0${i + 1}</span>
+         ${avatar(b, "grande")}
+         <div class="tier-pod">${b.tier.nome}</div>
+         <div class="nome-pod">${esc(b.nome)}</div>
+         <div class="pts-pod">${b.pontos} pts</div>
+       </div>`).join("");
+
+    const lista = todos
+      .filter(b => !termo || b.nome.toLowerCase().includes(termo))
+      .filter(b => !tierSel || b.tier.nome === tierSel);
+
+    if (lista.length === 0) {
+      corpo.innerHTML = `<tr><td colspan="5" class="empty">Nenhum blader encontrado.</td></tr>`;
+      return;
+    }
+
+    corpo.innerHTML = lista.map((b) => {
+      const pos = todos.indexOf(todos.find(x => x.nome === b.nome)) + 1;
+      return `<tr data-nome="${esc(b.nome)}">
+         <td class="pos">${String(pos).padStart(2, "0")}</td>
+         <td><div class="celula-nome">${avatar(b, "pequeno")}<span>${esc(b.nome)}</span></div></td>
+         <td><span class="badge" style="--tier-color:${b.tier.cor}">${b.tier.nome}</span></td>
+         <td class="torn">${b.torneios}</td>
+         <td class="pts">${b.pontos}</td>
+       </tr>`;
+    }).join("");
+  }
+
+  busca.addEventListener("input", render);
+  selTier.addEventListener("change", render);
+  temporada.addEventListener("change", render);
+
+  // ----- Cadastro -----
+  function msg(texto, tipo) {
+    cadMsg.textContent = texto;
+    cadMsg.className = "msg " + tipo;
+  }
+
+  function salvarParticipante({ nome, torneios, pontos, temp, foto }) {
+    DADOS[temp].push({ nome, torneios, pontos, foto });
+    form.reset();
+    cadTorn.value = 0;
+    cadPts.value = 0;
+    cadTemp.value = temp;
+    cadNome.focus();
+    msg(`${nome} cadastrado com ${pontos} pontos (${tierDe(pontos).nome}).`, "ok");
+    renderLista();
+  }
+
+  function cadastrar() {
+    const nome = cadNome.value.trim();
+    const torneios = parseInt(cadTorn.value, 10);
+    const pontos = parseInt(cadPts.value, 10);
+    const temp = cadTemp.value;
+
+    if (!nome) return msg("Informe o nome do blader.", "erro");
+    if (Number.isNaN(torneios) || torneios < 0) return msg("Torneios deve ser zero ou mais.", "erro");
+    if (Number.isNaN(pontos) || pontos < 0) return msg("Pontos deve ser zero ou mais.", "erro");
+
+    const lista = DADOS[temp];
+    if (lista.some(b => b.nome.toLowerCase() === nome.toLowerCase())) {
+      return msg(`${nome} já está cadastrado na temporada ${temp}.`, "erro");
+    }
+
+    const arquivo = cadFoto.files[0];
+    if (!arquivo) return salvarParticipante({ nome, torneios, pontos, temp, foto: null });
+    if (!arquivo.type.startsWith("image/")) return msg("Escolha um arquivo de imagem.", "erro");
+    if (arquivo.size > 2 * 1024 * 1024) return msg("A foto deve ter no máximo 2 MB.", "erro");
+
+    const leitor = new FileReader();
+    leitor.onload = () => salvarParticipante({ nome, torneios, pontos, temp, foto: leitor.result });
+    leitor.readAsDataURL(arquivo);
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    cadastrar();
+  });
+
+  function renderLista() {
+    salvarTudo();
+    const temp = cadTemp.value;
+    const lista = DADOS[temp].slice().sort((a, b) => b.pontos - a.pontos);
+
+    if (lista.length === 0) {
+      listaCad.innerHTML = `<li class="vazio">Nenhum blader cadastrado nesta temporada.</li>`;
+      return;
+    }
+
+    preencherEditBlader();
+    listaCad.innerHTML = lista.map(b => {
+      const tier = tierDe(b.pontos);
+      return `<li>
+        ${avatar(b, "pequeno")}
+        <span class="nome-cad">${esc(b.nome)}</span>
+        <span class="badge" style="--tier-color:${tier.cor}">${tier.nome}</span>
+        <span class="info-cad">${b.pontos} pts · ${b.torneios} torneios</span>
+        <button type="button" class="btn secundario remover" data-nome="${esc(b.nome)}">Remover</button>
+      </li>`;
+    }).join("");
+  }
+
+  cadTemp.addEventListener("change", renderLista);
+
+  listaCad.addEventListener("click", (e) => {
+    const btn = e.target.closest(".remover");
+    if (!btn) return;
+    const temp = cadTemp.value;
+    DADOS[temp] = DADOS[temp].filter(b => b.nome !== btn.dataset.nome);
+    renderLista();
+    msg("Cadastro removido.", "ok");
+  });
+
+  document.getElementById("btn-exportar").addEventListener("click", exportarDados);
+  document.getElementById("arquivo-importar").addEventListener("change", (e) => {
+    if (e.target.files[0]) importarDados(e.target.files[0]);
+    e.target.value = "";
+  });
+
+  render();
+</script>
 </body>
 </html>
